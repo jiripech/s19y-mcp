@@ -24,8 +24,10 @@ RUN cmake -B build -DGGML_NATIVE=OFF \
     -DGGML_AVX512_VNNI=OFF -DGGML_AVX512_BF16=OFF \
     -DGGML_AMX_TILE=OFF -DGGML_AMX_INT8=OFF -DGGML_AMX_BF16=OFF \
     -DGGML_BUILD_UI=OFF \
-    && cmake --build build --config Release -j"$(nproc)" \
-    && strip build/bin/llama-server
+    -DGGML_BUILD_EXAMPLES=OFF \
+    -DGGML_BUILD_TESTS=OFF \
+    && cmake --build build --config Release -j"$(nproc)" --target llama-server \
+    && strip build/bin/llama-server /usr/local/lib/llama/*.so*
 
 FROM node:26.8.2-bookworm-slim
 

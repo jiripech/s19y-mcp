@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog][kac], and this project adheres to
 [Semantic Versioning][semver].
 
+## [0.18.11] - 2026-12-24
+
+- **Added**
+  `-DGGML_BUILD_EXAMPLES=OFF` and `-DGGML_BUILD_TESTS=OFF` to further
+  restrict the build, and changed the build step to
+  `cmake --build build --config Release -j"$(nproc)" --target
+  llama-server` to only build the required binary, stripping only the
+  `llama-server` binary and its shared libraries.
+
 ## [0.18.10] - 2026-12-24
 
 - **Added** `-DGGML_BUILD_UI=OFF` to the cmake configure step to disable
