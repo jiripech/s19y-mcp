@@ -28,6 +28,43 @@ async function resolveMemoryPath() {
   }
 }
 
+// A corrupted or hand-edited memory.jsonl can contain missing or
+// non-string observations (e.g. null entries), which crash attribute
+// parsing and the startup migration. Sanitize at the load boundary so
+// every reader and writer only ever sees plain strings, and repair the
+// file on the first load after corruption is detected.
+const sanitizeLoadGraph = (manager, memoryPath) => {
+  const loadGraph = manager.loadGraph.bind(manager)
+  manager.loadGraph = async () => {
+    const graph = await loadGraph()
+    let repaired = false
+    for (const entity of graph.entities) {
+      if (!Array.isArray(entity.observations)) {
+        logger.warn(`Entity "${entity.name}" has invalid observations; resetting them to an empty array`)
+        entity.observations = []
+        repaired = true
+        continue
+      }
+      const valid = entity.observations.filter(o => typeof o === 'string')
+      if (valid.length !== entity.observations.length) {
+        logger.warn(`Entity "${entity.name}" has ${entity.observations.length - valid.length} invalid observation(s); dropping them`)
+        entity.observations = valid
+        repaired = true
+      }
+    }
+    if (repaired) {
+      try {
+        await manager.saveGraph(graph)
+        logger.warn(`Repaired invalid observations in ${memoryPath}`)
+      } catch (err) {
+        logger.warn(`Could not repair ${memoryPath}: ${err.message}`)
+      }
+    }
+    return graph
+  }
+  return manager
+}
+
 let instructionsCache = null
 
 async function getInstructions() {
@@ -58,7 +95,7 @@ async function getInstructions() {
 
 export async function createManager() {
   const memoryPath = await resolveMemoryPath()
-  const manager = new KnowledgeGraphManager(memoryPath)
+  const manager = sanitizeLoadGraph(new KnowledgeGraphManager(memoryPath), memoryPath)
   await initNamePool()
   const graph = await manager.readGraph()
   logger.info(`Loaded ${graph.entities.length} memories and ${graph.relations.length} relations from ${memoryPath}`)
@@ -68,7 +105,7 @@ export async function createManager() {
 export async function createServer(manager, options = {}) {
   if (!manager) {
     const memoryPath = await resolveMemoryPath()
-    manager = new KnowledgeGraphManager(memoryPath)
+    manager = sanitizeLoadGraph(new KnowledgeGraphManager(memoryPath), memoryPath)
   }
   const session = options.session || null
   const withNotice = (result) => {
@@ -227,7 +264,7 @@ export async function createServer(manager, options = {}) {
 
   const server = new McpServer({
     name: 's19y-memory',
-    version: '0.18.7'
+    version: '0.18.9'
   }, {
     instructions
   })

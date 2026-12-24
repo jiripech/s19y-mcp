@@ -237,6 +237,79 @@ describe('Browser router module', () => {
       }
     }
   })
+
+  it('rejects non-string memory content', async () => {
+    const express = (await import('express')).default
+    const { createBrowserRouter } = await import('../browser-routes.mjs')
+
+    const created = []
+    const manager = {
+      createEntities: async (entities) => {
+        created.push(...entities)
+        return entities
+      },
+      openNodes: async () => ({
+        entities: [{ name: 'memory_1', entityType: 'memory', observations: ['old content', 'priority: 50'] }]
+      }),
+      deleteEntities: async () => {},
+      readGraph: async () => ({ entities: [], relations: [] })
+    }
+    const router = createBrowserRouter(manager, { adminUser: 'admin', adminPassword: 'aaaaaaaa' })
+    const app = express()
+    app.use(express.json())
+    app.use(router)
+    const server = app.listen(0)
+    const base = `http://127.0.0.1:${server.address().port}`
+    try {
+      const login = await fetch(`${base}/api/login/begin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'admin', password: 'aaaaaaaa' })
+      })
+      assert.strictEqual(login.status, 200)
+      const cookie = login.headers.get('set-cookie').split(';')[0]
+      const postHeaders = { 'Content-Type': 'application/json', Cookie: cookie }
+
+      const postNull = await fetch(`${base}/api/memories`, {
+        method: 'POST',
+        headers: postHeaders,
+        body: JSON.stringify({ content: null })
+      })
+      assert.strictEqual(postNull.status, 400)
+
+      const postEmpty = await fetch(`${base}/api/memories`, {
+        method: 'POST',
+        headers: postHeaders,
+        body: JSON.stringify({ content: '   ' })
+      })
+      assert.strictEqual(postEmpty.status, 400)
+      assert.strictEqual(created.length, 0)
+
+      const postOk = await fetch(`${base}/api/memories`, {
+        method: 'POST',
+        headers: postHeaders,
+        body: JSON.stringify({ content: 'valid content' })
+      })
+      assert.strictEqual(postOk.status, 200)
+      assert.strictEqual(created.length, 1)
+
+      const put = await fetch(`${base}/api/memories/memory_1`, {
+        method: 'PUT',
+        headers: postHeaders,
+        body: JSON.stringify({ content: 42 })
+      })
+      assert.strictEqual(put.status, 400)
+
+      const putOk = await fetch(`${base}/api/memories/memory_1`, {
+        method: 'PUT',
+        headers: postHeaders,
+        body: JSON.stringify({ content: 'updated content' })
+      })
+      assert.strictEqual(putOk.status, 200)
+    } finally {
+      server.close()
+    }
+  })
 })
 
 describe('WebAuthn RP context', () => {

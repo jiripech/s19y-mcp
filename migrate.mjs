@@ -11,7 +11,7 @@ export async function migrateGraph(manager) {
     if (entity.entityType !== 'memory') {
       continue
     }
-    const observations = entity.observations || []
+    const observations = (entity.observations || []).filter(o => typeof o === 'string')
     if (observations.some(o => o.match(/^priority: /))) {
       continue
     }

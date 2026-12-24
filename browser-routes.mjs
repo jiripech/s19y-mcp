@@ -369,6 +369,9 @@ export function createBrowserRouter(manager, options = {}) {
 
   router.post('/api/memories', requireSuperuser, wrap(async (req, res) => {
     const { content, tags, source, priority = 50 } = req.body
+    if (typeof content !== 'string' || !content.trim()) {
+      return res.status(400).json({ error: 'Content must be a non-empty string' })
+    }
     const name = `memory_${Date.now()}`
     const observations = [content, `priority: ${priority}`]
     if (tags && tags.length > 0) {
@@ -390,6 +393,9 @@ export function createBrowserRouter(manager, options = {}) {
     }
     const current = parseMemory(graph.entities[0])
     const { content, tags, source, priority } = req.body
+    if (content != null && (typeof content !== 'string' || !content.trim())) {
+      return res.status(400).json({ error: 'Content must be a non-empty string' })
+    }
     const mergedContent = content ?? current.content
     const mergedPriority = priority ?? current.priority
     const mergedTags = tags ?? current.tags
