@@ -23,6 +23,7 @@ RUN cmake -B build -DGGML_NATIVE=OFF \
     -DGGML_AVX_VNNI=OFF -DGGML_AVX512=OFF -DGGML_AVX512_VBMI=OFF \
     -DGGML_AVX512_VNNI=OFF -DGGML_AVX512_BF16=OFF \
     -DGGML_AMX_TILE=OFF -DGGML_AMX_INT8=OFF -DGGML_AMX_BF16=OFF \
+    -DGGML_BUILD_UI=OFF \
     && cmake --build build --config Release -j"$(nproc)" \
     && strip build/bin/llama-server
 

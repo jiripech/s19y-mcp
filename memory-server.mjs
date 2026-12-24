@@ -264,7 +264,7 @@ export async function createServer(manager, options = {}) {
 
   const server = new McpServer({
     name: 's19y-memory',
-    version: '0.18.9'
+    version: '0.18.10'
   }, {
     instructions
   })

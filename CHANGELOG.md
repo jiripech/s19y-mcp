@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog][kac], and this project adheres to
 [Semantic Versioning][semver].
 
+## [0.18.10] - 2026-12-24
+
+- **Added** `-DGGML_BUILD_UI=OFF` to the cmake configure step to disable
+  the UI assets build (required `fmt` and other dependencies not available
+  in the build environment).
+
 ## [0.18.9] - 2026-12-24
 
 ### Fixed (0.18.9)
@@ -27,7 +33,7 @@ The format is based on [Keep a Changelog][kac], and this project adheres to
   observations, importance-to-priority migration against a corrupted
   graph, and browser API rejection of non-string memory content.
 
-## [0.18.8] - 2026-10-25
+## [0.18.9] - 2026-10-25
 
 - **Updated** default instructions for session identity management
   and implemented caching of the instructions.
