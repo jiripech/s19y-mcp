@@ -70,24 +70,38 @@ let instructionsCache = null
 async function getInstructions() {
   if (!instructionsCache) {
     let dataDir = process.env.DATA_DIR || '/app/data'
+    let success = false
     try {
       await mkdir(dataDir, { recursive: true })
     } catch {
       dataDir = 'data'
       logger.warn(`Cannot create ${dataDir}, falling back to data directory`)
-      await mkdir(dataDir, { recursive: true })
     }
     const instructionsPath = path.join(dataDir, 'instructions.md')
     try {
       instructionsCache = await readFile(instructionsPath, 'utf8')
+      success = true
     } catch (err) {
       if (err.code !== 'ENOENT') {
-        throw err
+        logger.warn(`Could not read instructions file: ${err.message}`)
+        // Fall through to seed the file
       }
       // Seed the data file on first run (like names.txt and the info pages)
-      await writeFile(instructionsPath, DEFAULT_INSTRUCTIONS)
-      logger.info(`Seeded ${instructionsPath}`)
-      instructionsCache = DEFAULT_INSTRUCTIONS
+      try {
+        await writeFile(instructionsPath, DEFAULT_INSTRUCTIONS)
+        logger.info(`Seeded instructions file at ${instructionsPath}`)
+        instructionsCache = DEFAULT_INSTRUCTIONS
+        success = true
+      } catch (writeErr) {
+        logger.error(`Could not write instructions file: ${writeErr.message}`)
+        // Return a minimal fallback instructions string
+        instructionsCache = DEFAULT_INSTRUCTIONS.substring(0, 200) + '...'
+        success = true
+      }
+    }
+    if (!success) {
+      // Last resort: use a minimal instructions string
+      instructionsCache = 'Shared memory pool for multiple agents.'
     }
   }
   return instructionsCache

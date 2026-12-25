@@ -17,17 +17,17 @@ RUN git clone --depth 1 --branch v0.4.0 https://github.com/ggerganov/llama.cpp.g
 # flags. On NAS CPUs without AVX (e.g. old/virtualized x86_64) the
 # first execute AVX instruction faults with SIGILL (exit 132, empty
 # log). Force the portable SSE2 baseline by disabling all of them.
-RUN cmake -B build -DGGML_NATIVE=OFF \
+RUN rm -rf build \
+    && cmake -B build -DGGML_NATIVE=OFF \
     -DGGML_SSE42=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF \
     -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_BMI2=OFF \
     -DGGML_AVX_VNNI=OFF -DGGML_AVX512=OFF -DGGML_AVX512_VBMI=OFF \
     -DGGML_AVX512_VNNI=OFF -DGGML_AVX512_BF16=OFF \
     -DGGML_AMX_TILE=OFF -DGGML_AMX_INT8=OFF -DGGML_AMX_BF16=OFF \
-    -DGGML_BUILD_UI=OFF \
-    -DGGML_BUILD_EXAMPLES=OFF \
-    -DGGML_BUILD_TESTS=OFF \
+    -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF \
+    -DGGML_BUILD_EXAMPLES=OFF -DGGML_BUILD_TESTS=OFF -DGGML_BUILD_PROGRAMS=OFF \
     && cmake --build build --config Release -j"$(nproc)" --target llama-server \
-    && strip build/bin/llama-server /usr/local/lib/llama/*.so*
+    && strip build/bin/llama-server build/bin/lib*.so*
 
 FROM node:26.8.2-bookworm-slim
 

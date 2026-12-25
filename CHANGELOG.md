@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog][kac], and this project adheres to
 [Semantic Versioning][semver].
 
+## [0.18.12] - 2026-12-25
+
+- **Fixed** the multi-arch image build: llama.cpp v0.4.0's
+  `llama-server` links the embedded Web UI (`llama-ui`), whose
+  `llama-ui-assets` target downloads prebuilt assets from Hugging
+  Face. The `latest` bundle now ships a SvelteKit layout
+  (`_app/immutable/...`) without the `bundle[hash].js`,
+  `bundle[hash].css` and `workbox[hash].js` files required by v0.4.0's
+  `llama-ui-embed`, so every build died with
+  `missing required asset(s): bundle[hash].js`. The image only uses
+  llama-server as an internal OpenAI-compatible endpoint for the
+  compression model, so the Web UI is now disabled
+  (`-DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF`) and the server
+  builds with an empty asset table, which is the supported
+  no-embedded-UI path.
+- **Fixed** `-DGGML_BUILD_UI=OFF`, which is not a real llama.cpp
+  option and was silently ignored; the real options are the `LLAMA_*`
+  ones used now.
+- **Fixed** instructions file handling and fallback logic in
+  `memory-server.mjs`: an unreadable or unwritable `instructions.md`
+  (e.g. read-only `DATA_DIR`) no longer throws and kills the server;
+  the file is re-seeded or a minimal fallback string is used instead.
+- **Added** `-DGGML_BUILD_PROGRAMS=OFF` to the llama.cpp configure
+  step, and a `rm -rf build` so every build starts from a clean
+  build directory.
+- **Added** `scripts/build.sh` accepts an optional image reference
+  argument, e.g. `./scripts/build.sh hqcz/s19y-mcp:v0.18.12`
+  (`namespace/image[:tag]`, registry from `DOCKER_REGISTRY`).
+
 ## [0.18.11] - 2026-12-24
 
 - **Added**
